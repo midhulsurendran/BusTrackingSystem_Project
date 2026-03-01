@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Tracking - {{ bus.bus_name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', sans-serif; }
+        .navbar { background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%); }
+        #map { height: 500px; width: 100%; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); z-index: 1; }
+        .info-card { border: none; border-radius: 15px; background: white; }
+        .movement-alert { border-radius: 50px; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/user_dashboard">
+            <i class="bi bi-arrow-left-circle me-2"></i> Dashboard
+        </a>
+        <span class="navbar-text text-white">
+            <i class="bi bi-geo-alt-fill text-warning"></i> Tracking in <strong>Kodungallur</strong>
+        </span>
+    </div>
+</nav>
+
+<div class="container pb-5">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card info-card shadow-sm p-4 mb-4 text-center">
+                <div class="badge bg-info bg-opacity-10 text-info movement-alert p-2 mb-3 w-100">
+                    <i class="bi bi-arrow-repeat"></i> Refresh page to update position
+                </div>
+                <h3 class="fw-bold text-primary mb-1">{{ bus.bus_name }}</h3>
+                <p class="text-muted">{{ bus.bus_number }}</p>
+                <div class="d-flex justify-content-between border-top pt-3 mt-2">
+                    <span class="small text-muted">Status:</span>
+                    <span class="badge bg-success">{{ bus.status }}</span>
+                </div>
+            </div>
+
+            <div class="card info-card shadow-sm p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-map"></i> Journey Details</h6>
+                <div class="mb-3">
+                    <small class="text-muted d-block">Route</small>
+                    <strong>{{ bus.route_from }} <i class="bi bi-arrow-right mx-1"></i> {{ bus.route_to }}</strong>
+                </div>
+                <div class="row text-center bg-light rounded p-2 mx-0">
+                    <div class="col-6 border-end">
+                        <small class="text-muted d-block">Lat</small>
+                        <code class="text-dark">{{ "%.4f"|format(bus.lat) }}</code>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block">Lng</small>
+                        <code class="text-dark">{{ "%.4f"|format(bus.lng) }}</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div id="map"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // These coordinates come from the database updated in app.py
+    var updatedLat = {{ bus.lat }};
+    var updatedLng = {{ bus.lng }};
+    
+    // We set the initial view slightly offset to show the "gliding" movement
+    var map = L.map('map').setView([updatedLat - 0.001, updatedLng - 0.001], 15);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    var busIcon = L.icon({
+        iconUrl: 'https://cdn-icons-png.flaticon.com/512/3448/3448339.png',
+        iconSize: [45, 45],
+        iconAnchor: [22, 45]
+    });
+
+    // Place marker at the NEW position
+    var marker = L.marker([updatedLat, updatedLng], {icon: busIcon}).addTo(map);
+    marker.bindPopup("<b>{{ bus.bus_name }}</b><br>Currently at new position.").openPopup();
+
+    // The "Slow Movement" effect
+    // Panning to the new coordinates over a duration of 3 seconds
+    setTimeout(function() {
+        map.flyTo([updatedLat, updatedLng], 16, {
+            animate: true,
+            duration: 3.0 // This creates the slow movement you requested
+        });
+    }, 500);
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Fleet - Admin Panel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', sans-serif; }
+        .card { border: none; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .table thead { background-color: #e9ecef; }
+        .driver-badge { font-size: 0.8rem; background-color: #e3f2fd; color: #0d6efd; border: 1px solid #0d6efd; }
+        .btn-reset { color: #fd7e14; border-color: #fd7e14; }
+        .btn-reset:hover { background-color: #fd7e14; color: white; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark mb-4 shadow">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/admin_dashboard">
+            <i class="bi bi-shield-lock me-2"></i> Admin Panel
+        </a>
+        <div class="ms-auto text-white-50">
+            <small>Fleet Management System - 2026</small>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">Bus Inventory & Route Control</h2>
+        <button type="button" class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addBusModal">
+            <i class="bi bi-plus-circle me-1"></i> Add New Bus
+        </button>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}{% for message in messages %}
+        <div class="alert alert-info alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+
+    <div class="card p-3 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Bus Details</th>
+                        <th>Route</th>
+                        <th>Assigned Driver</th>
+                        <th>Status</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bus in buses %}
+                    <tr>
+                        <td class="ps-3">
+                            <div class="fw-bold">{{ bus.bus_name }}</div>
+                            <small class="text-muted">{{ bus.bus_number }}</small>
+                        </td>
+                        <td>
+                            <span class="small">{{ bus.route_from }}</span> 
+                            <i class="bi bi-arrow-right text-primary mx-1"></i> 
+                            <span class="small">{{ bus.route_to }}</span>
+                        </td>
+                        <td>
+                            {% for driver in drivers %}
+                                {% if driver.id == bus.driver_id %}
+                                    <span class="badge driver-badge">
+                                        <i class="bi bi-person-badge"></i> {{ driver.username }}
+                                    </span>
+                                {% endif %}
+                            {% endfor %}
+                            {% if not bus.driver_id %}
+                                <span class="text-danger small fst-italic">No Driver Assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if bus.status == "On Trip" %}
+                                <span class="badge bg-success">Live</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ bus.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group">
+                                <a href="/admin/reset_bus/{{ bus.id }}" class="btn btn-sm btn-outline-warning" title="Reset to Start">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Reset
+                                </a>
+                                <a href="/admin/delete_bus/{{ bus.id }}" class="btn btn-sm btn-outline-danger" 
+                                   onclick="return confirm('Confirm deletion of this bus?')">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">No buses registered in the system.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addBusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <form action="/admin/add_bus" method="POST">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold">Add Bus to Fleet</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Bus Name</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g. Kodungallur Express" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Registration Number</label>
+                            <input type="text" name="number" class="form-control" placeholder="KL-45-A-1234" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold">Source</label>
+                            <input type="text" name="from" class="form-control" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold">Destination</label>
+                            <input type="text" name="to" class="form-control" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Ticket Fare (₹)</label>
+                            <input type="number" name="price" class="form-control" value="20" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold text-primary">Assign Driver</label>
+                            <select name="driver_id" class="form-select" required>
+                                <option value="" selected disabled>-- Select Registered Driver --</option>
+                                {% for driver in drivers %}
+                                    <option value="{{ driver.id }}">{{ driver.username }} ({{ driver.phone }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary px-4">Save Bus</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Panel - Bus Live Tracking</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', sans-serif; }
+        .wait-container { min-height: 85vh; display: flex; align-items: center; justify-content: center; }
+        .message-card { border: none; border-radius: 25px; max-width: 500px; width: 100%; border-top: 5px solid #ffc107; }
+        .bus-info-card { background: linear-gradient(135deg, #198754 0%, #146c43 100%); color: white; border: none; border-radius: 20px; }
+        .status-card { border-radius: 15px; border: none; transition: 0.3s; }
+        .btn-update { border-radius: 50px; padding: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark mb-4 shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="#">
+            <i class="bi bi-steering me-2"></i> Driver Portal
+        </a>
+        <div class="ms-auto">
+            <a href="/logout" class="btn btn-outline-danger btn-sm rounded-pill px-3">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+    {% if bus %}
+        <div class="mb-4">
+            <h2 class="fw-bold">Welcome, {{ current_user.username }}</h2>
+            <p class="text-muted"><i class="bi bi-geo-alt"></i> Serving: {{ current_user.city }}, {{ current_user.district }}</p>
+        </div>
+
+        <div class="card bus-info-card shadow-lg p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-8">
+                    <h6 class="text-uppercase opacity-75 small mb-1">Assigned Vehicle</h6>
+                    <h3 class="fw-bold mb-0">{{ bus.bus_name }}</h3>
+                    <span class="badge bg-white text-dark mt-2">{{ bus.bus_number }}</span>
+                </div>
+                <div class="col-4 text-end">
+                    <i class="bi bi-bus-front-fill" style="font-size: 3.5rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+            <hr class="my-3 opacity-25">
+            <div class="row">
+                <div class="col-6">
+                    <small class="d-block opacity-75">Starting Point</small>
+                    <strong class="fs-5">{{ bus.route_from }}</strong>
+                </div>
+                <div class="col-6 text-end">
+                    <small class="d-block opacity-75">Final Destination</small>
+                    <strong class="fs-5">{{ bus.route_to }}</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card status-card shadow-sm p-4 h-100">
+                    <h5 class="fw-bold mb-3 text-success"><i class="bi bi-broadcast"></i> Update Trip Status</h5>
+                    <form action="/update_status/{{ bus.id }}" method="POST">
+                        <div class="mb-4">
+                            <select name="status" class="form-select form-select-lg border-2">
+                                <option value="Stopped" {% if bus.status == 'Stopped' %}selected{% endif %}>Stopped</option>
+                                <option value="On Trip" {% if bus.status == 'On Trip' %}selected{% endif %}>On Trip</option>
+                                <option value="Delayed" {% if bus.status == 'Delayed' %}selected{% endif %}>Delayed</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 btn-update shadow-sm">
+                            Submit Live Update
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card status-card shadow-sm p-4 h-100">
+                    <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-geo-fill"></i> Current Coordinates</h5>
+                    <div class="bg-light p-4 rounded-4 border mb-2">
+                        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                            <span class="text-muted">Latitude:</span> <strong class="text-primary fs-5">{{ bus.lat }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Longitude:</span> <strong class="text-primary fs-5">{{ bus.lng }}</strong>
+                        </div>
+                    </div>
+                    <small class="text-muted"><i class="bi bi-info-circle"></i> Tracking is active for {{ bus.bus_name }}.</small>
+                </div>
+            </div>
+        </div>
+
+    {% else %}
+        <div class="wait-container">
+            <div class="card message-card shadow-lg p-5 text-center">
+                <div class="mb-4">
+                    <div class="rounded-circle bg-warning bg-opacity-10 d-inline-block p-4">
+                        <i class="bi bi-hourglass-split text-warning" style="font-size: 4.5rem;"></i>
+                    </div>
+                </div>
+                <h2 class="fw-bold text-dark mb-2">Time is everything</h2>
+                <p class="text-muted fs-5 mb-5">Wait for assign...</p>
+                <div class="d-grid">
+                    <a href="/" class="btn btn-primary btn-lg rounded-pill shadow-sm py-3 fw-bold">
+                        <i class="bi bi-house-door-fill me-2"></i> Go Back
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

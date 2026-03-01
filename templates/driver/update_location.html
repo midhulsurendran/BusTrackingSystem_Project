@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Live Location - Driver</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        .tracking-card { border-radius: 20px; border: none; transition: all 0.3s ease; }
+        .pulse-red { animation: pulse-red 2s infinite; }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(220, 53, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card tracking-card shadow-lg p-4">
+                <div class="text-center mb-4">
+                    <h2 class="fw-bold">Live Tracking</h2>
+                    <p class="text-muted">Bus ID: <span class="badge bg-dark">{{ bus.bus_number }}</span></p>
+                </div>
+
+                <div id="status-panel" class="alert alert-secondary text-center mb-4">
+                    <i class="bi bi-geo-alt"></i> <strong>Status:</strong> <span id="status-text">Ready to Start</span>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-bold">Current Route</label>
+                    <div class="p-3 bg-white border rounded">
+                        <span class="text-success fw-bold">{{ bus.route_from }}</span> 
+                        <i class="bi bi-arrow-right mx-2"></i> 
+                        <span class="text-danger fw-bold">{{ bus.route_to }}</span>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-3">
+                    <button id="btn-start" onclick="startTracking()" class="btn btn-success btn-lg py-3">
+                        <i class="bi bi-play-circle-fill me-2"></i> Start Trip & Upload Live
+                    </button>
+                    
+                    <button id="btn-stop" onclick="stopTracking()" class="btn btn-outline-secondary btn-lg py-3" disabled>
+                        <i class="bi bi-stop-circle-fill me-2"></i> Stop Destination
+                    </button>
+
+                    <button onclick="triggerEmergency()" class="btn btn-danger btn-lg py-4 mt-3 pulse-red fw-bold">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i> EMERGENCY ALERT
+                    </button>
+                </div>
+
+                <div class="mt-4 pt-3 border-top text-center">
+                    <small class="text-muted d-block">Real-time Coordinates</small>
+                    <code id="coords-display" class="fs-5 text-primary">Lat: --.---- | Lng: --.----</code>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let watchId = null;
+
+function startTracking() {
+    if ("geolocation" in navigator) {
+        document.getElementById('status-panel').className = "alert alert-success text-center mb-4";
+        document.getElementById('status-text').innerText = "Live Uploading...";
+        document.getElementById('btn-start').disabled = true;
+        document.getElementById('btn-stop').disabled = false;
+
+        watchId = navigator.geolocation.watchPosition(sendDataToServer, handleError, {
+            enableHighAccuracy: true,
+            maximumAge: 0
+        });
+    } else {
+        alert("Geolocation is not supported by your device.");
+    }
+}
+
+function sendDataToServer(position) {
+    const lat = position.coords.latitude;
+    const lng = position.coords.longitude;
+    
+    document.getElementById('coords-display').innerText = `Lat: ${lat.toFixed(4)} | Lng: ${lng.toFixed(4)}`;
+
+    // Update backend via AJAX
+    const formData = new FormData();
+    formData.append('bus_id', '{{ bus.id }}');
+    formData.append('lat', lat);
+    formData.append('lng', lng);
+    formData.append('status', 'Running');
+
+    fetch('/update_location', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => console.log('Location synchronized'))
+    .catch(err => console.error('Sync Error:', err));
+}
+
+function stopTracking() {
+    if (watchId) navigator.geolocation.clearWatch(watchId);
+    
+    document.getElementById('status-panel').className = "alert alert-secondary text-center mb-4";
+    document.getElementById('status-text').innerText = "Trip Completed";
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-stop').disabled = true;
+    document.getElementById('coords-display').innerText = "Lat: --.---- | Lng: --.----";
+
+    // Set status back to 'Stopped' in database
+    const formData = new FormData();
+    formData.append('bus_id', '{{ bus.id }}');
+    formData.append('status', 'Stopped');
+    fetch('/update_location', { method: 'POST', body: formData });
+}
+
+function triggerEmergency() {
+    if(confirm("This will alert the Admin and Emergency Services. Proceed?")) {
+        fetch('/emergency_alert', { 
+            method: 'POST',
+            body: new URLSearchParams({ 'bus_id': '{{ bus.id }}' })
+        })
+        .then(() => alert("Admin has been notified of the emergency!"));
+    }
+}
+
+function handleError(error) {
+    let msg = "Error: ";
+    if (error.code == 1) msg += "User denied location access.";
+    else msg += "Location unavailable.";
+    document.getElementById('status-text').innerText = msg;
+}
+</script>
+
+</body>
+</html>

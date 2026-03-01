@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Live Tracking - {{ bus.bus_name }}</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map { height: 500px; width: 100%; border-radius: 15px; }
+        .info-panel { background: white; padding: 20px; border-radius: 15px; margin-top: -50px; position: relative; z-index: 1000; }
+    </style>
+</head>
+<body class="bg-light">
+
+<div id="map"></div>
+
+<div class="container mt-3">
+    <div class="info-panel shadow">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-bold mb-0 text-primary">{{ bus.bus_name }}</h4>
+                <p class="text-muted small mb-0">{{ bus.bus_number }} | {{ bus.route_from }} → {{ bus.route_to }}</p>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-success" id="bus-status">{{ bus.status }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // Initialize map focused on Kodungallur area
+    var map = L.map('map').setView([{{ bus.lat }}, {{ bus.lng }}], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+    // Custom Bus Icon
+    var busIcon = L.icon({
+        iconUrl: 'https://cdn-icons-png.flaticon.com/512/3448/3448339.png',
+        iconSize: [40, 40]
+    });
+
+    var marker = L.marker([{{ bus.lat }}, {{ bus.lng }}], {icon: busIcon}).addTo(map);
+
+    // Function to fetch live data every 5 seconds
+    function updateLocation() {
+        fetch('/api/bus_location/{{ bus.id }}')
+            .then(response => response.json())
+            .then(data => {
+                var newPos = [data.lat, data.lng];
+                marker.setLatLng(newPos);
+                map.panTo(newPos);
+                document.getElementById('bus-status').innerText = data.status;
+            });
+    }
+
+    setInterval(updateLocation, 5000); // 5-second polling
+</script>
+</body>
+</html>

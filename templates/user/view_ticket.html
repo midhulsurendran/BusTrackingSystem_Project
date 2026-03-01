@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Bus Ticket - {{ booking.id }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        .ticket-box {
+            max-width: 600px;
+            margin: 50px auto;
+            border: 2px dashed #0d6efd;
+            padding: 30px;
+            background: #fff;
+        }
+        .ticket-header { border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 20px; }
+        @media print {
+            .no-print { display: none; }
+            .ticket-box { border: 1px solid #000; margin: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<div class="container">
+    <div class="text-center mt-4 no-print">
+        <button onclick="window.print()" class="btn btn-success"><i class="bi bi-printer"></i> Print Ticket</button>
+        <a href="/booking_history" class="btn btn-outline-secondary">Back to History</a>
+    </div>
+
+    <div class="ticket-box shadow-sm">
+        <div class="ticket-header d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="text-primary fw-bold mb-0">BUS LIVE TRACKING</h3>
+                <small class="text-muted">Official e-Ticket</small>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-success">CONFIRMED</span><br>
+                <small>ID: #BT-00{{ booking.id }}</small>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-6 mb-3">
+                <label class="text-muted small d-block">PASSENGER NAME</label>
+                <span class="fw-bold">{{ current_user.username }}</span>
+            </div>
+            <div class="col-6 mb-3 text-end">
+                <label class="text-muted small d-block">CONTACT</label>
+                <span class="fw-bold">{{ current_user.phone }}</span>
+            </div>
+            
+            <hr>
+
+            <div class="col-12 mb-3">
+                <h5 class="mb-1">{{ booking.bus.bus_name }}</h5>
+                <span class="badge bg-light text-dark border">{{ booking.bus.bus_number }}</span>
+            </div>
+
+            <div class="col-6">
+                <label class="text-muted small d-block">FROM</label>
+                <span class="fw-bold">{{ booking.bus.route_from }}</span>
+            </div>
+            <div class="col-6 text-end">
+                <label class="text-muted small d-block">TO</label>
+                <span class="fw-bold">{{ booking.bus.route_to }}</span>
+            </div>
+
+            <div class="col-12 mt-4 p-3 bg-light rounded text-center">
+                <label class="text-muted small d-block">TOTAL FARE PAID</label>
+                <h3 class="mb-0 fw-bold text-primary">₹{{ booking.ticket_price }}</h3>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top text-center">
+            <p class="small text-muted mb-0 text-uppercase">Valid for one-way journey only.</p>
+            <p class="small text-muted">Booked via BusLive - {{ current_user.city }}, {{ current_user.district }}</cite></p>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
